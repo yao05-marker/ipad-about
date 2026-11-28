@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="设置">
+<title>关于本机</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%238e8e93'/%3E%3Ccircle cx='32' cy='32' r='13' fill='none' stroke='white' stroke-width='7'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#f2f2f7;
+    --panel:#ffffff;
+    --label:#000000;
+    --value:#8a8a8e;
+    --sep:rgba(60,60,67,.13);
+    --blue:#007aff;
+    --red:#ff3b30;
+    --sidebar-w:clamp(300px, 35vw, 460px);
+    --card-r:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang SC","Hiragino Sans GB","Helvetica Neue",Arial,sans-serif;
+    background:var(--bg);
+    color:var(--label);
+    overflow:hidden;
+    overscroll-behavior:none;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    color-scheme:light;
+    -webkit-tap-highlight-color:transparent;
+    -webkit-user-select:none;
+    user-select:none;
+  }
+  button,input{font-family:inherit}
+  svg{display:block}
+  .glyph{
+    width:18px;height:18px;
+    fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round;
+    overflow:visible;
+  }
+  .glyph.solid{fill:currentColor;stroke:none}
+  .glyph.chev{width:15px;height:15px;stroke-width:2.6;color:#c4c4c9;flex:none}
+
+  /* ── 外壳 ───────────────────────────── */
+  .app{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+
+  .statusbar{
+    flex:none;
+    height:calc(44px + env(safe-area-inset-top));
+    padding:env(safe-area-inset-top) 24px 0;
+    display:flex;align-items:center;justify-content:space-between;
+    font-size:16px;font-weight:600;letter-spacing:.1px;
+    position:relative;z-index:80;
+  }
+  .sb-left{display:flex;align-items:center;gap:9px}
+  .sb-date{font-weight:500}
+  .sb-right{display:flex;align-items:center;gap:6px}
+  .sb-right .glyph{width:17px;height:17px;stroke-width:2.1}
+  .sb-right .glyph.batt{width:27px;height:14px}
+  .battery-status{display:inline-flex;align-items:center;gap:6px}
+  .sb-batt{font-weight:600}
+
+  .body{flex:1;min-height:0;display:flex;padding:0 12px 12px;position:relative}
+
+  /* ── 左侧边栏 ───────────────────────── */
+  .sidebar{
+    width:var(--sidebar-w);
+    flex:none;
+    background:var(--panel);
+    border-radius:18px;
+    box-shadow:0 1px 2px rgba(0,0,0,.04), 0 12px 36px rgba(31,35,41,.07);
+    display:flex;flex-direction:column;
+    overflow:hidden;
+    margin-right:8px;
+  }
+  .side-scroll{
+    flex:1;min-height:0;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    padding:8px 0 26px;
+    overscroll-behavior:contain;
+  }
+  .side-scroll::-webkit-scrollbar{display:none}
+
+  .update{
+    display:flex;align-items:center;gap:8px;
+    padding:2px 20px 12px;
+    font-size:13px;color:#8e8e93;letter-spacing:.1px;
+  }
+  .badge{
+    margin-left:auto;min-width:19px;height:19px;padding:0 6px;
+    border-radius:99px;background:var(--red);color:#fff;
+    font-size:12px;font-weight:600;display:grid;place-items:center;
+  }
+
+  .search-wrap{
+    position:sticky;top:0;z-index:3;
+    padding:2px 14px 10px;
+    background:linear-gradient(#fff 78%, rgba(255,255,255,0));
+  }
+  .search{
+    display:flex;align-items:center;gap:7px;
+    height:38px;padding:0 10px;
+    border-radius:11px;
+    background:rgba(118,118,128,.12);
+    color:#8e8e93;
+  }
+  .search .glyph{width:17px;height:17px;stroke-width:2.4;color:#8e8e93}
+  .search .mic{width:15px;height:15px;color:#b0b0b5}
+  .search input{
+    flex:1;min-width:0;height:100%;
+    border:0;outline:0;background:transparent;
+    font-size:17px;color:#1c1c1e;
+    -webkit-user-select:text;user-select:text;
+  }
+  .search input::placeholder{color:#8e8e93;opacity:1}
+  .search:focus-within{
+    background:rgba(118,118,128,.17);
+    box-shadow:0 0 0 3px rgba(0,122,255,.13);
+  }
+
+  .menu{display:flex;flex-direction:column;padding:2px 10px 0}
+  .sep-gap{height:10px;flex:none}
+
+  .mi{
+    display:flex;align-items:center;gap:11px;
+    min-height:51px;padding:0 11px;
+    border-radius:11px;
+    font-size:17px;line-height:1.2;
+    position:relative;
+  }
+  .mi.sel{background:#e4e4e9}
+  .mi:active{background:rgba(60,60,67,.08)}
+  .mi .ico{
+    width:29px;height:29px;flex:none;
+    border-radius:7.5px;
+    background:var(--c,#8e8e93);
+    display:grid;place-items:center;
+    color:#fff;
+    box-shadow:inset 0 .5px 0 rgba(255,255,255,.28), inset 0 -0.5px 0 rgba(0,0,0,.1);
+  }
+  .ico .glyph{width:18px;height:18px;stroke-width:2}
+  .ico.siri{
+    background:#0c0c0f;
+    position:relative;overflow:hidden;
+  }
+  .ico.siri::before{
+    content:"";position:absolute;inset:2px;border-radius:50%;
+    background:
+      radial-gradient(circle at 50% 56%, rgba(0,0,0,.5) 0 20%, rgba(0,0,0,0) 62%),
+      conic-gradient(from 200deg,#ff5f6d,#ffb84d,#4cd964,#34aadc,#af52de,#ff5f6d);
+  }
+  .ico.siri::after{
+    content:"";position:absolute;inset:2px;border-radius:50%;
+    background:radial-gradient(circle at 34% 27%, rgba(255,255,255,.7), rgba(255,255,255,0) 48%);
+  }
+  .mi-label{flex:1;min-width:0;overflow-wrap:anywhere}
+  .mi-val{flex:none;font-size:16px;color:#8f8f94;margin-left:6px}
+
+  .switch{
+    flex:none;width:51px;height:31px;border:0;padding:0;
+    border-radius:99px;background:rgba(120,120,128,.18);
+    position:relative;cursor:pointer;
+    transition:background .25s;
+  }
+  .switch::after{
+    content:"";position:absolute;top:2px;left:2px;
+    width:27px;height:27px;border-radius:50%;
+    background:#fff;
+    box-shadow:0 2px 5px rgba(0,0,0,.2), 0 0 1px rgba(0,0,0,.12);
+    transition:transform .25s cubic-bezier(.4,0,.2,1);
+  }
+  .switch.on{background:#34c759}
+  .switch.on::after{transform:translateX(20px)}
+
+  /* ── 右侧详情 ───────────────────────── */
+  .detail{
+    flex:1;min-width:0;
+    display:flex;flex-direction:column;
+    padding-left:10px;
+  }
+  .detail-head{
+    flex:none;height:66px;
+    display:flex;align-items:center;
+    padding:0 12px;
+    position:relative;z-index:3;
+    background:var(--bg);
+  }
+  .detail-head h1{
+    position:absolute;left:50%;top:50%;
+    transform:translate(-50%,-50%);
+    font-size:17px;font-weight:600;letter-spacing:.1px;
+    white-space:nowrap;
+  }
+  .back{
+    width:36px;height:36px;flex:none;
+    border:0.5px solid rgba(0,0,0,.06);
+    border-radius:50%;
+    background:rgba(255,255,255,.72);
+    -webkit-backdrop-filter:blur(16px) saturate(180%);
+    backdrop-filter:blur(16px) saturate(180%);
+    box-shadow:0 1px 4px rgba(0,0,0,.08);
+    display:grid;place-items:center;
+    color:#1c1c1e;cursor:pointer;
+    transition:transform .15s ease, background .2s;
+    touch-action:manipulation;
+  }
+  .back:active{transform:scale(.93);background:rgba(255,255,255,.95)}
+  .back .glyph{width:17px;height:17px;stroke-width:2.4;margin-left:-1px}
+
+  .detail-scroll{
+    flex:1;min-height:0;
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    padding:8px 14px 100px;
+    overscroll-behavior:contain;
+  }
+  .detail-scroll::-webkit-scrollbar{display:none}
+  .content{width:100%;max-width:880px;margin:0 auto}
+
+  .group{
+    background:#fff;
+    border-radius:var(--card-r);
+    overflow:hidden;
+    margin-bottom:32px;
+  }
+  .row{
+    display:flex;align-items:center;gap:12px;
+    min-height:56px;
+    padding:10px 16px;
+    font-size:17px;line-height:1.35;
+    position:relative;
+    background:#fff;
+  }
+  .row + .row::before{
+    content:"";
+    position:absolute;top:0;left:16px;right:0;
+    height:1px;background:var(--sep);
+  }
+  .row .label{flex:0 1 auto;max-width:74%;min-width:0;overflow-wrap:anywhere}
+  .row .value{
+    flex:0 1 auto;min-width:0;margin-left:auto;
+    color:var(--value);text-align:right;
+    overflow-wrap:anywhere;
+  }
+  .row .value:empty{min-width:2px}
+
+  /* ── 编辑态 ─────────────────────────── */
+  body.editing .e{
+    cursor:text;
+    -webkit-user-select:text;user-select:text;
+    text-decoration:underline;
+    text-decoration-style:dashed;
+    text-decoration-color:rgba(0,122,255,.45);
+    text-decoration-thickness:1px;
+    text-underline-offset:3px;
+    outline:none;
+  }
+  body.editing .e:focus{
+    text-decoration-style:solid;
+    text-decoration-color:var(--blue);
+  }
+  body.editing .e:empty{
+    display:inline-block;min-width:2.4em;min-height:1.1em;
+    text-decoration:none;border-radius:3px;
+    background:rgba(0,122,255,.07);
+  }
+  body.editing .e:empty::before{
+    content:"空";color:#b6b6bb;font-size:.85em;
+  }
+
+  /* ── 悬浮控件 ───────────────────────── */
+  .dock{
+    position:fixed;z-index:90;
+    right:20px;top:calc(env(safe-area-inset-top) + 58px);
+    display:none;align-items:center;gap:8px;
+  }
+  body.editing .dock{display:flex}
+  .dock-btn{
+    height:38px;padding:0 18px;
+    display:inline-flex;align-items:center;justify-content:center;
+    border:0.5px solid rgba(0,0,0,.07);
+    border-radius:999px;
+    background:rgba(255,255,255,.82);
+    -webkit-backdrop-filter:blur(22px) saturate(180%);
+    backdrop-filter:blur(22px) saturate(180%);
+    box-shadow:0 6px 22px rgba(0,0,0,.12), inset 0 .5px 0 rgba(255,255,255,.75);
+    color:#1c1c1e;
+    font-size:15px;font-weight:600;letter-spacing:.2px;
+    cursor:pointer;
+    transition:transform .15s ease, background .2s, color .2s;
+    touch-action:manipulation;
+  }
+  .dock-btn:hover{background:rgba(255,255,255,.96)}
+  .dock-btn:active{transform:scale(.96)}
+  .dock-btn.primary{color:var(--blue)}
+  .dock-btn.danger{color:var(--red);display:none}
+  body.editing #resetBtn{display:inline-flex}
+
+  .toast{
+    position:fixed;z-index:95;
+    left:50%;bottom:calc(72px + env(safe-area-inset-bottom));
+    transform:translate(-50%,10px);
+    padding:9px 16px;
+    border-radius:999px;
+    background:rgba(28,28,30,.86);
+    -webkit-backdrop-filter:blur(12px);
+    backdrop-filter:blur(12px);
+    color:#fff;font-size:13px;line-height:1.2;
+    white-space:nowrap;
+    opacity:0;pointer-events:none;
+    transition:opacity .22s ease, transform .22s ease;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  .scrim{
+    position:fixed;inset:0;z-index:60;
+    background:rgba(20,20,24,.22);
+    -webkit-backdrop-filter:blur(1.5px);
+    backdrop-filter:blur(1.5px);
+    opacity:0;visibility:hidden;
+    transition:opacity .3s ease, visibility .3s;
+  }
+  .scrim.show{opacity:1;visibility:visible}
+
+  /* ── 手机 / 窄屏 ────────────────────── */
+  @media (max-width:700px){
+    .body{padding:0}
+    .sidebar{
+      position:fixed;z-index:70;
+      top:52px;bottom:10px;left:10px;
+      width:min(86vw, 370px);
+      margin:0;
+      transform:translateX(calc(-100% - 24px));
+      transition:transform .34s cubic-bezier(.32,.72,0,1);
+      box-shadow:0 20px 60px rgba(0,0,0,.2);
+    }
+    .sidebar.open{transform:none}
+    .detail{padding-left:0}
+    .detail-head{padding:0 14px;height:56px}
+    .detail-scroll{padding:8px 12px 104px}
+    .group{margin-bottom:26px}
+    .row{min-height:54px;padding:9px 16px}
+    .statusbar{padding-left:20px;padding-right:20px}
+    .dock{
+      top:calc(env(safe-area-inset-top) + 55px);
+      bottom:auto;right:14px;
+    }
+    .dock-btn{height:34px;padding:0 13px;font-size:15px}
+    body.drawer-open .dock{opacity:0;pointer-events:none}
+    .toast{bottom:calc(30px + env(safe-area-inset-bottom));max-width:86vw;white-space:normal;text-align:center}
+  }
+
+  @media (min-width:701px){
+    .scrim{display:none}
+    .body.sidebar-off .sidebar{display:none}
+    .body.sidebar-off .detail{padding-left:0}
+  }
+
+  /* 装到主屏幕后，用系统状态栏，避免和页面里的模拟状态栏重复 */
+  @media (display-mode: standalone) and (min-width:701px){
+    .statusbar{display:none}
+    .body{padding-top:calc(env(safe-area-inset-top, 0px) + 10px)}
+    .dock{top:calc(env(safe-area-inset-top, 0px) + 24px)}
+  }
+  @media (display-mode: standalone) and (max-width:700px){
+    .statusbar{display:none}
+    .sidebar{top:calc(env(safe-area-inset-top, 0px) + 8px)}
+    .body{padding-top:calc(env(safe-area-inset-top, 0px) + 8px)}
+    .dock{top:calc(env(safe-area-inset-top, 0px) + 19px)}
+  }
+
+  @media (max-width:380px){
+    .dock-btn{height:34px;padding:0 8px;font-size:13.5px}
+    .detail-head h1{font-size:16px}
+    .statusbar{padding-left:16px;padding-right:16px;font-size:15px}
+    .row{font-size:16px}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition-duration:.01ms !important;animation-duration:.01ms !important}
+  }
+</style>
+<meta name="application-name" content="设置">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="g-chevron" viewBox="0 0 24 24"><path d="M9.4 5.4 15.9 12l-6.5 6.6"/></symbol>
+    <symbol id="g-chev-left" viewBox="0 0 24 24"><path d="M14.6 5.4 8.1 12l6.5 6.6"/></symbol>
+    <symbol id="g-search" viewBox="0 0 24 24"><circle cx="10.9" cy="10.9" r="6.4"/><path d="M15.6 15.6 21 21"/></symbol>
+    <symbol id="g-mic" viewBox="0 0 24 24"><rect x="9.4" y="2.8" width="5.2" height="10.8" rx="2.6"/><path d="M6 11.4a6 6 0 0 0 12 0M12 17.4V21"/></symbol>
+    <symbol id="g-plane" viewBox="0 0 24 24"><path d="M21 15.5v-2.1L13.5 9V3.9a1.5 1.5 0 0 0-3 0V9L3 13.4v2.1l7.5-2.3v5.2l-2.2 1.6v1.6l3.7-1 3.7 1v-1.6l-2.2-1.6v-5.2L21 15.5z"/></symbol>
+    <symbol id="g-wifi" viewBox="0 0 24 24"><path d="M2.6 8.9a13.8 13.8 0 0 1 18.8 0"/><path d="M5.9 12.5a9.5 9.5 0 0 1 12.2 0"/><path d="M9.2 16.1a4.9 4.9 0 0 1 5.6 0"/><circle cx="12" cy="19.3" r="1.5" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="g-bluetooth" viewBox="0 0 24 24"><path d="M7 7.1l10 9.8-5 4V3l5 4L7 16.9"/></symbol>
+    <symbol id="g-battery" viewBox="0 0 24 24"><rect x="2.5" y="7.5" width="16.5" height="9" rx="2.7"/><path d="M21.4 10.6v2.8"/></symbol>
+    <symbol id="g-battery-status" viewBox="0 0 28 14">
+      <rect x="1" y="1.6" width="23" height="10.8" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".35"/>
+      <rect x="2.8" y="3.4" width="17.6" height="7.2" rx="1.8" fill="currentColor" stroke="none"/>
+      <path d="M26.2 5.2v3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".45"/>
+    </symbol>
+    <symbol id="g-gear" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94L14.4 2.81a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41L9.25 5.35c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87a.48.48 0 0 0 .12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.48.48 0 0 0-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z"/></symbol>
+    <symbol id="g-person" viewBox="0 0 24 24"><circle cx="12" cy="4.7" r="2.1"/><path d="M4.2 9h15.6M12 9v5.4m0 0-3.6 7.1m3.6-7.1 3.6 7.1"/></symbol>
+    <symbol id="g-multitask" viewBox="0 0 24 24"><rect x="3.2" y="6.9" width="10.4" height="12.2" rx="2.4"/><rect x="9.4" y="4.1" width="11.4" height="12.2" rx="2.4"/></symbol>
+    <symbol id="g-control" viewBox="0 0 24 24"><path d="M3 8.6h18M3 15.4h18"/><circle cx="8.2" cy="8.6" r="2.7" fill="currentColor" stroke="none"/><circle cx="15.8" cy="15.4" r="2.7" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="g-wallpaper" viewBox="0 0 24 24"><path d="M12 2.6c.9 3.1 1.7 4.8 3.5 6.6 1.8 1.8 3.5 2.6 6.6 3.5-3.1.9-4.8 1.7-6.6 3.5-1.8 1.8-2.6 3.5-3.5 6.6-.9-3.1-1.7-4.8-3.5-6.6-1.8-1.8-3.5-2.6-6.6-3.5 3.1-.9 4.8-1.7 6.6-3.5C10.3 7.4 11.1 5.7 12 2.6z"/></symbol>
+    <symbol id="g-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.6"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5 5l1.7 1.7M17.3 17.3 19 19M19 5l-1.7 1.7M6.7 17.3 5 19"/></symbol>
+    <symbol id="g-camera" viewBox="0 0 24 24"><path d="M4.2 8.4h2.6l1.5-2.2h7.4l1.5 2.2h2.6A1.7 1.7 0 0 1 21.5 10v8.4a1.7 1.7 0 0 1-1.7 1.7H4.2a1.7 1.7 0 0 1-1.7-1.7V10a1.7 1.7 0 0 1 1.7-1.6z"/><circle cx="12" cy="13.8" r="3.5"/></symbol>
+    <symbol id="g-grid" viewBox="0 0 24 24"><rect x="3.2" y="3.2" width="7.2" height="7.2" rx="2.1"/><rect x="13.6" y="3.2" width="7.2" height="7.2" rx="2.1"/><rect x="3.2" y="13.6" width="7.2" height="7.2" rx="2.1"/><rect x="13.6" y="13.6" width="7.2" height="7.2" rx="2.1"/></symbol>
+    <symbol id="g-pencil" viewBox="0 0 24 24"><path d="M4 20l1.2-4.2L16.6 4.4a2 2 0 0 1 2.8 0l.2.2a2 2 0 0 1 0 2.8L8.2 18.8 4 20z"/><path d="M14.8 6.2l3 3"/></symbol>
+    <symbol id="g-bell" viewBox="0 0 24 24"><path d="M18.2 8.7a6.2 6.2 0 1 0-12.4 0c0 5.1-2.1 6.7-2.1 6.7h16.6s-2.1-1.6-2.1-6.7"/><path d="M10.1 19.2a2.3 2.3 0 0 0 3.8 0"/></symbol>
+    <symbol id="g-speaker" viewBox="0 0 24 24"><path d="M11.2 4.8 6.4 9H3v6h3.4l4.8 4.2V4.8z"/><path d="M15.4 9.1a4.1 4.1 0 0 1 0 5.8M18.3 6.2a8.2 8.2 0 0 1 0 11.6"/></symbol>
+    <symbol id="g-moon" viewBox="0 0 24 24"><path d="M20.4 14.7A8.9 8.9 0 0 1 9.3 3.6a8.7 8.7 0 1 0 11.1 11.1z"/></symbol>
+    <symbol id="g-hourglass" viewBox="0 0 24 24"><path d="M7.2 3.4h9.6v3c0 2.7-4.8 4.3-4.8 5.6s4.8 2.9 4.8 5.6v3H7.2v-3c0-2.7 4.8-4.3 4.8-5.6S7.2 9.1 7.2 6.4v-3z"/></symbol>
+    <symbol id="g-hand" viewBox="0 0 24 24"><path d="M8.4 12.6V7.4a1.5 1.5 0 0 1 3 0v4.1m0-1.7a1.5 1.5 0 0 1 3 0v2.7m0-1.3a1.5 1.5 0 0 1 3 0v3.9c0 3-2.4 5.4-5.4 5.4-2.4 0-4.1-1.2-5-3.2L5.6 15a1.5 1.5 0 0 1 2.8-1.1l.6 1.4"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="statusbar">
+    <div class="sb-left">
+      <span class="e sb-time">16:04</span>
+      <span class="e sb-date">11月28日周六</span>
+    </div>
+    <div class="sb-right">
+      <svg class="glyph"><use href="#g-wifi"/></svg>
+      <span class="battery-status" id="batteryStatus">
+        <span class="e sb-batt">81%</span>
+        <svg class="glyph batt"><use href="#g-battery-status"/></svg>
+      </span>
+    </div>
+  </header>
+
+  <div class="body" id="body">
+    <aside class="sidebar" id="sidebar" aria-label="设置列表">
+      <div class="side-scroll">
+        <div class="update">
+          <span class="e">Software Update Available</span>
+          <span class="badge">1</span>
+        </div>
+
+        <div class="search-wrap">
+          <div class="search">
+            <svg class="glyph"><use href="#g-search"/></svg>
+            <input id="search" type="text" placeholder="搜索" autocomplete="off" spellcheck="false" aria-label="搜索">
+            <svg class="glyph mic"><use href="#g-mic"/></svg>
+          </div>
+        </div>
+
+        <nav class="menu">
+          <div class="mi">
+            <span class="ico" style="--c:#ff9500"><svg class="glyph solid"><use href="#g-plane"/></svg></span>
+            <span class="mi-label e">飞行模式</span>
+            <button class="switch" id="airplane" role="switch" aria-checked="false" aria-label="飞行模式"></button>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#2f7bf6"><svg class="glyph"><use href="#g-wifi"/></svg></span>
+            <span class="mi-label e">无线局域网</span>
+            <span class="mi-val e">糖糖</span>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#2f7bf6"><svg class="glyph"><use href="#g-bluetooth"/></svg></span>
+            <span class="mi-label e">蓝牙</span>
+            <span class="mi-val e">打开</span>
+          </div>
+          <div class="mi" id="batteryItem">
+            <span class="ico" style="--c:#34c759"><svg class="glyph"><use href="#g-battery"/></svg></span>
+            <span class="mi-label e">电池</span>
+          </div>
+
+          <div class="sep-gap"></div>
+
+          <div class="mi sel">
+            <span class="ico" style="--c:#7e8a99"><svg class="glyph solid"><use href="#g-gear"/></svg></span>
+            <span class="mi-label e">通用</span>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#2f7bf6"><svg class="glyph"><use href="#g-person"/></svg></span>
+            <span class="mi-label e">辅助功能</span>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#2f7bf6"><svg class="glyph"><use href="#g-multitask"/></svg></span>
+            <span class="mi-label e">多任务与手势</span>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#8e8e93"><svg class="glyph"><use href="#g-control"/></svg></span>
+            <span class="mi-label e">控制中心</span>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#35c2e0"><svg class="glyph solid"><use href="#g-wallpaper"/></svg></span>
+            <span class="mi-label e">墙纸</span>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#8e8e93"><svg class="glyph"><use href="#g-search"/></svg></span>
+            <span class="mi-label e">搜索</span>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#2f7bf6"><svg class="glyph"><use href="#g-sun"/></svg></span>
+            <span class="mi-label e">显示与亮度</span>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#8e8e93"><svg class="glyph"><use href="#g-camera"/></svg></span>
+            <span class="mi-label e">相机</span>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#2f7bf6"><svg class="glyph"><use href="#g-grid"/></svg></span>
+            <span class="mi-label e">主屏幕与 App 资源库</span>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#9aa0a6"><svg class="glyph"><use href="#g-pencil"/></svg></span>
+            <span class="mi-label e">Apple Pencil</span>
+          </div>
+          <div class="mi">
+            <span class="ico siri" aria-hidden="true"></span>
+            <span class="mi-label e">Siri</span>
+          </div>
+
+          <div class="sep-gap"></div>
+
+          <div class="mi">
+            <span class="ico" style="--c:#ff3b30"><svg class="glyph"><use href="#g-bell"/></svg></span>
+            <span class="mi-label e">通知</span>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#ff375f"><svg class="glyph"><use href="#g-speaker"/></svg></span>
+            <span class="mi-label e">声效</span>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#5e5ce6"><svg class="glyph solid"><use href="#g-moon"/></svg></span>
+            <span class="mi-label e">专注模式</span>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#5e5ce6"><svg class="glyph"><use href="#g-hourglass"/></svg></span>
+            <span class="mi-label e">屏幕时间</span>
+          </div>
+          <div class="mi">
+            <span class="ico" style="--c:#2f7bf6"><svg class="glyph"><use href="#g-hand"/></svg></span>
+            <span class="mi-label e">隐私与安全性</span>
+          </div>
+        </nav>
+      </div>
+    </aside>
+
+    <div class="scrim" id="scrim"></div>
+
+    <main class="detail">
+      <div class="detail-head">
+        <button class="back" id="backBtn" aria-label="返回" title="返回">
+          <svg class="glyph"><use href="#g-chev-left"/></svg>
+        </button>
+        <h1 class="e">关于本机</h1>
+      </div>
+
+      <div class="detail-scroll" id="detailScroll">
+        <div class="content">
+          <section class="group">
+            <div class="row">
+              <span class="label e">名称</span>
+              <span class="value e">iPad</span>
+              <svg class="glyph chev"><use href="#g-chevron"/></svg>
+            </div>
+            <div class="row">
+              <span class="label e">iPadOS版本</span>
+              <span class="value e">26.5.2</span>
+              <svg class="glyph chev"><use href="#g-chevron"/></svg>
+            </div>
+            <div class="row">
+              <span class="label e">型号名称</span>
+              <span class="value e">iPad (A16)</span>
+            </div>
+            <div class="row">
+              <span class="label e">型号</span>
+              <span class="value e">MD3Y4CH/A</span>
+            </div>
+            <div class="row">
+              <span class="label e">序列号</span>
+              <span class="value e">XXXXXXXXXX</span>
+            </div>
+          </section>
+
+          <section class="group">
+            <div class="row">
+              <span class="label e">歌曲</span>
+              <span class="value e">0</span>
+            </div>
+            <div class="row">
+              <span class="label e">视频</span>
+              <span class="value e">28</span>
+            </div>
+            <div class="row">
+              <span class="label e">照片</span>
+              <span class="value e">837</span>
+            </div>
+            <div class="row">
+              <span class="label e">应用程序</span>
+              <span class="value e">11</span>
+            </div>
+            <div class="row">
+              <span class="label e">总容量</span>
+              <span class="value e">128 GB</span>
+            </div>
+            <div class="row">
+              <span class="label e">可用容量</span>
+              <span class="value e">63.4 GB</span>
+            </div>
+          </section>
+
+          <section class="group">
+            <div class="row">
+              <span class="label e">无线局域网地址</span>
+              <span class="value e">00:00:00:00:00:00</span>
+            </div>
+            <div class="row">
+              <span class="label e">蓝牙</span>
+              <span class="value e">00:00:00:00:00:00</span>
+            </div>
+            <div class="row">
+              <span class="label e">SEID</span>
+              <span class="value e"></span>
+              <svg class="glyph chev"><use href="#g-chevron"/></svg>
+            </div>
+          </section>
+
+          <section class="group">
+            <div class="row">
+              <span class="label e">证书信任设置</span>
+              <span class="value e"></span>
+              <svg class="glyph chev"><use href="#g-chevron"/></svg>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="dock">
+  <button class="dock-btn danger" id="resetBtn" type="button">重置</button>
+  <button class="dock-btn primary" id="editBtn" type="button" aria-pressed="false">编辑</button>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var STORAGE_KEY = "dsh.ipadAbout.v1";
+  var editables = Array.prototype.slice.call(document.querySelectorAll(".e"));
+  var defaults = [];
+  var stored = {};
+
+  function normalize(text){
+    return String(text == null ? "" : text).replace(/\s+/g, " ").trim();
+  }
+
+  editables.forEach(function(el, i){
+    el.setAttribute("data-k", "k" + i);
+    defaults[i] = normalize(el.textContent);
+    el.setAttribute("contenteditable", "false");
+    el.setAttribute("spellcheck", "false");
+    el.setAttribute("autocapitalize", "off");
+    el.setAttribute("autocorrect", "off");
+    el.setAttribute("enterkeyhint", "done");
+  });
+
+  // Safari blocks localStorage on file://, so window.name is used as a
+  // same-tab fallback so edits still survive a refresh.
+  var rawStore = null;
+  try {
+    rawStore = localStorage.getItem(STORAGE_KEY);
+  } catch (err) {}
+  if (!rawStore) {
+    try {
+      if (window.name && window.name.indexOf("dshAbout:") === 0) {
+        rawStore = window.name.slice(9);
+      }
+    } catch (err) {}
+  }
+  try {
+    stored = JSON.parse(rawStore || "{}") || {};
+  } catch (err) {
+    stored = {};
+  }
+
+  editables.forEach(function(el, i){
+    var saved = stored["k" + i];
+    if (typeof saved === "string") el.textContent = saved;
+  });
+
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+  function toast(message, duration){
+    toastEl.textContent = message;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){
+      toastEl.classList.remove("show");
+    }, duration || 2200);
+  }
+
+  var saveTimer = null;
+  var saveFailed = false;
+  function saveNow(){
+    clearTimeout(saveTimer);
+    saveTimer = null;
+    var data = {};
+    editables.forEach(function(el){
+      data[el.getAttribute("data-k")] = el.textContent;
+    });
+    var raw = JSON.stringify(data);
+    var persisted = false;
+    try {
+      localStorage.setItem(STORAGE_KEY, raw);
+      persisted = true;
+    } catch (err) {}
+    try {
+      window.name = "dshAbout:" + raw;
+      persisted = true;
+    } catch (err) {}
+    if (!persisted && !saveFailed) {
+      saveFailed = true;
+      toast("当前浏览器禁止了本地保存，修改仅在本次打开有效");
+    }
+  }
+
+  document.addEventListener("input", function(e){
+    var el = e.target;
+    if (!el || !el.classList || !el.classList.contains("e")) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, 300);
+  });
+
+  document.addEventListener("focusout", function(e){
+    var el = e.target;
+    if (el && el.classList && el.classList.contains("e") && saveTimer) saveNow();
+  });
+
+  document.addEventListener("paste", function(e){
+    var el = e.target;
+    if (!el || !el.classList || !el.classList.contains("e")) return;
+    e.preventDefault();
+    var text = "";
+    try {
+      text = (e.clipboardData || window.clipboardData).getData("text/plain") || "";
+    } catch (err) { text = ""; }
+    text = text.replace(/\s+/g, " ").slice(0, 240);
+    if (!text) return;
+    if (document.execCommand) {
+      document.execCommand("insertText", false, text);
+    } else {
+      el.textContent += text;
+    }
+  });
+
+  document.addEventListener("keydown", function(e){
+    var el = e.target;
+    if (!el || !el.classList || !el.classList.contains("e")) return;
+    if (e.key === "Enter" || e.key === "Escape") {
+      e.preventDefault();
+      el.blur();
+    }
+  });
+
+  var body = document.body;
+  var editBtn = document.getElementById("editBtn");
+  var resetBtn = document.getElementById("resetBtn");
+  var editing = false;
+
+  function setEditing(on){
+    editing = !!on;
+    body.classList.toggle("editing", editing);
+    editBtn.textContent = editing ? "完成" : "编辑";
+    editBtn.setAttribute("aria-pressed", editing ? "true" : "false");
+    editables.forEach(function(el){
+      el.setAttribute("contenteditable", editing ? "plaintext-only" : "false");
+    });
+    if (editing) {
+      toast("点按任意文字即可修改，修改会自动保存", 2600);
+    } else {
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      saveNow();
+      toast("已保存修改", 1600);
+    }
+  }
+
+  editBtn.addEventListener("click", function(){
+    setEditing(!editing);
+  });
+
+  resetBtn.addEventListener("click", function(){
+    var ok = window.confirm("恢复所有文字为初始内容？已修改的内容将被清除。");
+    if (!ok) return;
+    try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+    try { window.name = ""; } catch (err) {}
+    stored = {};
+    editables.forEach(function(el, i){
+      el.textContent = defaults[i];
+    });
+    toast("已恢复初始文字");
+  });
+
+  window.addEventListener("pagehide", saveNow);
+
+  window.addEventListener("beforeunload", function(){
+    if (saveTimer) saveNow();
+  });
+
+  /* 飞行模式开关（装饰性交互） */
+  var airplane = document.getElementById("airplane");
+  if (airplane) {
+    airplane.addEventListener("click", function(e){
+      e.stopPropagation();
+      var on = airplane.classList.toggle("on");
+      airplane.setAttribute("aria-checked", on ? "true" : "false");
+    });
+  }
+
+  /* 窄屏抽屉 / 宽屏收起边栏 */
+  var mq = window.matchMedia("(max-width: 700px)");
+  var sidebar = document.getElementById("sidebar");
+  var scrim = document.getElementById("scrim");
+  var backBtn = document.getElementById("backBtn");
+
+  function setDrawer(open){
+    sidebar.classList.toggle("open", open);
+    scrim.classList.toggle("show", open);
+    document.body.classList.toggle("drawer-open", open);
+  }
+
+  function closeDrawer(){
+    setDrawer(false);
+  }
+
+  backBtn.addEventListener("click", function(){
+    if (mq.matches) {
+      setDrawer(!sidebar.classList.contains("open"));
+    } else {
+      document.getElementById("body").classList.toggle("sidebar-off");
+    }
+  });
+
+  scrim.addEventListener("click", closeDrawer);
+
+  document.querySelectorAll(".mi").forEach(function(item){
+    item.addEventListener("click", function(e){
+      if (e.target.closest && e.target.closest(".switch")) return;
+      if (mq.matches && !editing) closeDrawer();
+    });
+  });
+
+  /* 隐藏入口：点侧栏「电池」或状态栏电池进入编辑 */
+  function enterEditFromBattery(){
+    if (editing) return;
+    if (mq.matches) closeDrawer();
+    setEditing(true);
+  }
+  var batteryItem = document.getElementById("batteryItem");
+  if (batteryItem) batteryItem.addEventListener("click", enterEditFromBattery);
+  var batteryStatus = document.getElementById("batteryStatus");
+  if (batteryStatus) batteryStatus.addEventListener("click", enterEditFromBattery);
+
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && mq.matches && sidebar.classList.contains("open")) {
+      closeDrawer();
+    }
+  });
+
+  function onViewportChange(){
+    if (!mq.matches) closeDrawer();
+  }
+  if (mq.addEventListener) mq.addEventListener("change", onViewportChange);
+  else if (mq.addListener) mq.addListener(onViewportChange);
+
+  window.addEventListener("resize", function(){
+    if (!mq.matches) closeDrawer();
+  });
+})();
+</script>
+<script>
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+</script>
+</body>
+</html>
