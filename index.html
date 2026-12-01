@@ -392,6 +392,270 @@
     *{transition-duration:.01ms !important;animation-duration:.01ms !important}
   }
 </style>
+<script>
+  try {
+    if (localStorage.getItem("dsh.ipadSetup.v1") === "done") {
+      document.documentElement.classList.add("setup-done");
+    }
+  } catch (e) {}
+</script>
+<style>
+/* ============================================================
+   新机激活流程（Setup Assistant）
+   ============================================================ */
+html.setup-done .setup{display:none !important}
+.setup{
+  position:fixed;inset:0;z-index:2000;
+  display:flex;flex-direction:column;
+  background:#f2f2f7;color:#000;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","PingFang SC","Hiragino Sans GB","Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.setup *{box-sizing:border-box}
+.setup.setup-finish{opacity:0;transform:scale(1.012);pointer-events:none;transition:opacity .42s ease,transform .42s ease}
+.setup-status{
+  flex:none;height:calc(44px + env(safe-area-inset-top));
+  padding:env(safe-area-inset-top) 24px 0;
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:16px;font-weight:600;letter-spacing:.1px;
+  background:#fff;position:relative;z-index:6;
+}
+.setup[data-screen="boot"] .setup-status{display:none}
+.setup-status .glyph{width:17px;height:17px;stroke-width:2.1}
+.setup-status .glyph.batt{width:27px;height:14px}
+.setup-status-right{display:flex;align-items:center;gap:6px}
+.setup-steps{flex:1;min-height:0;position:relative;background:#f2f2f7}
+.setup-step{position:absolute;inset:0;display:none;flex-direction:column;background:#f2f2f7}
+.setup-step.active{display:flex;animation:setupFade .32s ease both}
+@keyframes setupFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* 开机 */
+.setup-boot{background:#000;color:#fff;align-items:center;justify-content:center;cursor:pointer}
+.setup-apple-logo{width:86px;height:86px;fill:#fff;stroke:none;margin-bottom:72px}
+.boot-progress{width:200px;height:4px;border-radius:4px;background:rgba(255,255,255,.22);overflow:hidden}
+.boot-progress span{display:block;height:100%;width:0;background:#fff;border-radius:4px;animation:bootFill 2.1s cubic-bezier(.2,.6,.2,1) forwards}
+@keyframes bootFill{0%{width:0}55%{width:62%}100%{width:100%}}
+
+/* Hello */
+.setup-hello{background:#fff;align-items:center;justify-content:center;cursor:pointer}
+.hello-wrap{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;width:100%}
+.hello-word{
+  font-family:"Snell Roundhand","Apple Chancery",-apple-system,"PingFang SC",cursive;
+  font-size:clamp(90px,24vw,250px);line-height:1;font-weight:600;letter-spacing:-.03em;text-align:center;
+  background:linear-gradient(115deg,#ff5f6d,#ffc371,#47cf73,#3aa0fb,#a86bff,#ff5f6d);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-fill-color:transparent;
+  transition:opacity .2s ease,transform .2s ease;
+  padding:0 .08em;
+}
+.hello-word.swap{opacity:0;transform:translateY(14px) scale(.97)}
+.hello-bottom{padding:0 24px calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:8px}
+.hello-hint{font-size:13px;color:#8e8e93}
+.hello-bottom .setup-link{font-size:17px;font-weight:600}
+
+/* 通用页面 */
+.setup-nav{flex:none;height:54px;display:flex;align-items:center;padding:0 18px}
+.setup-back{
+  width:36px;height:36px;border-radius:50%;border:0;
+  background:rgba(120,120,128,.12);color:#1c1c1e;
+  display:grid;place-items:center;cursor:pointer;
+  transition:background .2s,transform .12s;
+}
+.setup-back:active{transform:scale(.94);background:rgba(120,120,128,.2)}
+.setup-back .glyph{width:18px;height:18px;stroke-width:2.4;margin-left:-1px}
+.setup-scroll{
+  flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  width:100%;max-width:640px;margin:0 auto;padding:6px 28px 24px;
+}
+.setup-page h1{font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.02em;margin:8px 0 10px}
+.setup-sub{font-size:15px;line-height:1.5;color:#8e8e93;margin:0 0 22px;max-width:500px}
+.setup-card{background:#fff;border-radius:14px;overflow:hidden;margin-bottom:18px}
+.setup-row{
+  display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:0 16px;
+  border:0;background:#fff;font:inherit;font-size:17px;color:#000;text-align:left;cursor:pointer;position:relative;
+}
+.setup-row + .setup-row{border-top:.5px solid rgba(60,60,67,.15)}
+.setup-row .check{width:18px;height:18px;color:var(--blue);margin-left:auto;opacity:0;stroke-width:2.6;flex:none}
+.setup-row.selected .check{opacity:1}
+.setup-row-value{margin-left:auto;color:#8e8e93;font-size:16px}
+.setup-actions{
+  flex:none;width:100%;max-width:640px;margin:0 auto;
+  padding:10px 28px calc(20px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:6px;
+}
+.setup-primary{
+  width:100%;height:50px;border:0;border-radius:14px;background:var(--blue);
+  color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer;
+  transition:opacity .2s,transform .12s;
+  display:flex;align-items:center;justify-content:center;
+}
+.setup-primary:active{transform:scale(.985);opacity:.9}
+.setup-primary:disabled{background:#c7c7cc;cursor:default;opacity:1}
+.setup-secondary{width:100%;height:46px;border:0;background:transparent;color:var(--blue);font:inherit;font-size:16px;cursor:pointer}
+.setup-link{border:0;background:transparent;color:var(--blue);font:inherit;font-size:16px;padding:12px;cursor:pointer;align-self:center}
+
+/* 快速开始 */
+.quick-art{height:190px;display:flex;align-items:center;justify-content:center;gap:26px;margin:4px 0 24px}
+.quick-device{width:58px;height:98px;border:2.5px solid #c7c7cc;border-radius:12px;position:relative;background:#fff}
+.quick-device::after{content:"";position:absolute;bottom:7px;left:50%;width:14px;height:2px;border-radius:2px;background:#c7c7cc;transform:translateX(-50%)}
+.quick-device.large{width:76px;height:126px;border-radius:14px}
+.quick-waves{display:flex;flex-direction:column;gap:5px;align-items:center}
+.quick-waves i{display:block;height:2px;border-radius:2px;background:#c7c7cc}
+.quick-waves i:nth-child(1){width:16px}
+.quick-waves i:nth-child(2){width:26px}
+.quick-waves i:nth-child(3){width:16px}
+
+/* Wi-Fi */
+.wifi-row .glyph.wifi{width:20px;height:20px;color:#8e8e93;stroke-width:2}
+.wifi-row .glyph.lock{width:13px;height:13px;color:#8e8e93;margin-left:2px}
+.wifi-row .setup-row-name{flex:none}
+.wifi-signal{display:flex;align-items:flex-end;gap:2px;height:15px;margin-left:auto}
+.wifi-signal i{display:block;width:3px;background:#c7c7cc;border-radius:1.5px}
+.wifi-signal i:nth-child(1){height:4px}
+.wifi-signal i:nth-child(2){height:7px}
+.wifi-signal i:nth-child(3){height:10px}
+.wifi-signal i:nth-child(4){height:13px}
+.wifi-row.selected .wifi-signal i{background:var(--blue)}
+.wifi-row.selected .check{opacity:1}
+.wifi-row.connecting{opacity:.55;pointer-events:none}
+.wifi-row .check{margin-left:0}
+
+/* 面容 ID */
+.face-art{display:flex;justify-content:center;margin:22px 0 30px}
+.face-box{
+  width:160px;height:160px;border:3px solid #1c1c1e;border-radius:34px;
+  position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#fff;
+}
+.face-eyes{display:flex;gap:34px;margin-top:-16px}
+.face-eyes i{width:12px;height:18px;border-radius:6px;background:#1c1c1e;display:block}
+.face-smile{position:absolute;bottom:38px;width:52px;height:26px;border-bottom:4px solid #1c1c1e;border-radius:0 0 40px 40px}
+.face-corner{position:absolute;width:18px;height:18px;border:3px solid #1c1c1e;border-radius:3px;z-index:1}
+.face-corner.tl{top:13px;left:13px;border-right:0;border-bottom:0}
+.face-corner.tr{top:13px;right:13px;border-left:0;border-bottom:0}
+.face-corner.bl{bottom:13px;left:13px;border-right:0;border-top:0}
+.face-corner.br{bottom:13px;right:13px;border-left:0;border-top:0}
+.scan-line{position:absolute;left:10px;right:10px;height:3px;background:var(--blue);border-radius:3px;opacity:0;top:20px;box-shadow:0 0 12px rgba(0,122,255,.5)}
+.face-box.scanning .scan-line{opacity:1;animation:faceScan 1.3s ease-in-out infinite}
+@keyframes faceScan{0%,100%{top:18px}50%{top:136px}}
+.face-box.done{border-color:#34c759}
+.face-box.done .face-eyes,.face-box.done .face-smile{opacity:.15}
+.face-box.done::after{
+  content:"";position:absolute;inset:0;background:rgba(255,255,255,.82);
+}
+.face-box.done::before{
+  content:"";position:absolute;z-index:2;left:50%;top:50%;width:42px;height:22px;
+  border-left:6px solid #34c759;border-bottom:6px solid #34c759;
+  transform:translate(-50%,-65%) rotate(-45deg);border-radius:2px;
+}
+
+/* 密码 */
+.pass-dots{display:flex;gap:16px;justify-content:center;margin:24px 0 28px}
+.pass-dots i{width:13px;height:13px;border-radius:50%;border:1.5px solid #8e8e93;display:block;transition:.15s}
+.pass-dots i.on{background:#1c1c1e;border-color:#1c1c1e}
+.passpad{display:grid;grid-template-columns:repeat(3,76px);gap:14px;justify-content:center;margin:0 auto}
+.passpad button{
+  height:64px;border:0;border-radius:50%;background:rgba(118,118,128,.12);
+  font-size:28px;color:#000;cursor:pointer;font-family:inherit;
+  display:flex;align-items:center;justify-content:center;
+}
+.passpad button:active{background:rgba(118,118,128,.26)}
+.passpad button.empty{background:transparent;pointer-events:none}
+.passpad button .glyph{width:24px;height:24px;stroke-width:2.2}
+
+/* Apple ID */
+.appleid-art{display:flex;justify-content:center;margin:16px 0 26px}
+.appleid-circle{width:96px;height:96px;border-radius:50%;background:#fff;border:1px solid rgba(60,60,67,.1);display:grid;place-items:center}
+.appleid-circle svg{width:42px;height:42px;fill:#000;stroke:none}
+.setup-note{font-size:12px;color:#8e8e93;text-align:center;margin-top:14px;line-height:1.5}
+
+/* 条款 */
+.terms-box{
+  height:190px;overflow-y:auto;background:#fff;border-radius:12px;padding:16px;
+  font-size:13px;line-height:1.65;color:#3a3a3c;margin-bottom:16px;
+}
+.terms-box p{margin:0 0 10px}
+.terms-check{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.4;margin:0 2px 16px;cursor:pointer;color:#1c1c1e}
+.terms-check input{width:20px;height:20px;accent-color:var(--blue);margin:0;flex:none}
+
+/* 快捷设置 */
+.setup-toggle-row{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:14px 16px;min-height:54px;background:#fff;font-size:17px;
+}
+.setup-toggle-row + .setup-toggle-row{border-top:.5px solid rgba(60,60,67,.15)}
+.setup-toggle-row .switch{flex:none}
+
+/* 欢迎 */
+.setup-welcome{background:linear-gradient(180deg,#fff 0%,#f2f2f7 100%);text-align:center}
+.setup-welcome .setup-scroll{display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:visible;padding-bottom:10px}
+.welcome-art{
+  width:96px;height:96px;border-radius:50%;background:#fff;
+  box-shadow:0 10px 34px rgba(0,0,0,.09);
+  display:grid;place-items:center;margin-bottom:24px;
+}
+.welcome-art .glyph{width:46px;height:46px;color:#34c759;stroke-width:3}
+.setup-welcome h1{font-size:36px;line-height:1.15;margin:0 0 12px}
+.setup-welcome .setup-sub{font-size:16px;margin:0;max-width:360px}
+.setup-welcome .setup-actions{margin-top:auto}
+
+/* 弹层 */
+.setup-modal,.setup-sheet{position:absolute;inset:0;z-index:20;display:flex;padding:24px}
+.setup-modal[hidden],.setup-sheet[hidden]{display:none}
+.setup-modal{align-items:center;justify-content:center}
+.setup-sheet{align-items:flex-end;padding:0}
+.setup-modal .sheet-backdrop,.setup-sheet .sheet-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.32);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.modal-card{
+  position:relative;z-index:1;background:#fff;border-radius:20px;padding:26px 22px;
+  width:min(360px,100%);text-align:center;box-shadow:0 24px 80px rgba(0,0,0,.25);
+}
+.modal-card h2{font-size:20px;margin:14px 0 6px}
+.modal-card p{font-size:14px;color:#8e8e93;line-height:1.5;margin:0 0 18px}
+.sheet-card{
+  position:relative;z-index:1;background:#fff;border-radius:20px 20px 0 0;
+  padding:24px 20px calc(20px + env(safe-area-inset-bottom));
+  width:100%;max-width:640px;margin:0 auto;
+}
+.sheet-card h2{font-size:22px;text-align:center;margin:0 0 4px}
+.sheet-card p{font-size:13px;color:#8e8e93;text-align:center;margin:0 0 16px}
+.sheet-card input{
+  width:100%;height:46px;border-radius:10px;border:0;background:#f2f2f7;
+  padding:0 14px;font:inherit;font-size:17px;outline:none;margin-bottom:12px;
+}
+.sheet-card .setup-primary{margin-bottom:2px}
+.setup-spinner{width:28px;height:28px;border-radius:50%;border:3px solid rgba(0,122,255,.2);border-top-color:var(--blue);margin:0 auto;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* 装入主屏幕后隐藏模拟状态栏 */
+@media (display-mode:standalone){
+  .setup-status{display:none}
+}
+
+/* 窄屏 */
+@media (max-width:700px){
+  .setup-scroll{padding:2px 20px 18px}
+  .setup-page h1{font-size:30px}
+  .setup-actions{padding:8px 20px calc(16px + env(safe-area-inset-bottom))}
+  .setup-nav{padding:0 14px;height:50px}
+  .hello-bottom{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  .hello-word{font-size:clamp(72px,25vw,160px)}
+  .passpad{grid-template-columns:repeat(3,68px);gap:12px}
+  .passpad button{height:58px;font-size:26px}
+  .face-art{margin:14px 0 22px}
+  .face-box{width:140px;height:140px;border-radius:30px}
+  .face-eyes{gap:30px;margin-top:-14px}
+  .face-smile{bottom:32px;width:46px;height:23px}
+  .setup-welcome h1{font-size:32px}
+}
+
+/* 减少动态效果 */
+@media (prefers-reduced-motion:reduce){
+  .setup *,.setup *::before,.setup *::after{
+    animation-duration:.01ms !important;animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+}
+
+</style>
 <meta name="application-name" content="设置">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
@@ -426,6 +690,10 @@
     <symbol id="g-moon" viewBox="0 0 24 24"><path d="M20.4 14.7A8.9 8.9 0 0 1 9.3 3.6a8.7 8.7 0 1 0 11.1 11.1z"/></symbol>
     <symbol id="g-hourglass" viewBox="0 0 24 24"><path d="M7.2 3.4h9.6v3c0 2.7-4.8 4.3-4.8 5.6s4.8 2.9 4.8 5.6v3H7.2v-3c0-2.7 4.8-4.3 4.8-5.6S7.2 9.1 7.2 6.4v-3z"/></symbol>
     <symbol id="g-hand" viewBox="0 0 24 24"><path d="M8.4 12.6V7.4a1.5 1.5 0 0 1 3 0v4.1m0-1.7a1.5 1.5 0 0 1 3 0v2.7m0-1.3a1.5 1.5 0 0 1 3 0v3.9c0 3-2.4 5.4-5.4 5.4-2.4 0-4.1-1.2-5-3.2L5.6 15a1.5 1.5 0 0 1 2.8-1.1l.6 1.4"/></symbol>
+    <symbol id="g-apple" viewBox="0 0 24 24"><path d="M17.05 12.54c-.03-2.6 2.12-3.85 2.22-3.91-1.21-1.77-3.09-2.01-3.76-2.04-1.6-.16-3.12.94-3.93.94-.81 0-2.06-.92-3.39-.9-1.74.03-3.35 1.01-4.25 2.57-1.81 3.14-.46 7.79 1.3 10.34.86 1.25 1.88 2.65 3.22 2.6 1.29-.05 1.78-.83 3.34-.83 1.56 0 2 .83 3.36.81 1.39-.02 2.27-1.27 3.12-2.53.98-1.44 1.39-2.84 1.41-2.91-.03-.01-2.7-1.04-2.73-4.14zM14.55 4.99c.71-.86 1.19-2.06 1.06-3.25-1.02.04-2.26.68-3 1.54-.66.76-1.24 1.98-1.08 3.15 1.14.09 2.3-.58 3.02-1.44z"/></symbol>
+    <symbol id="g-check" viewBox="0 0 24 24"><path d="M5 12.5 9.4 16.9 19 7.4"/></symbol>
+    <symbol id="g-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+    <symbol id="g-backspace" viewBox="0 0 24 24"><path d="M9 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6-7 6-7z"/><path d="m12.5 9.5 5 5m0-5-5 5"/></symbol>
   </defs>
 </svg>
 
@@ -652,6 +920,253 @@
   <button class="dock-btn primary" id="editBtn" type="button" aria-pressed="false">编辑</button>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- 新机激活流程 -->
+<div class="setup" id="setup" data-screen="boot" role="dialog" aria-modal="true" aria-label="新 iPad 设置">
+  <div class="setup-status" aria-hidden="true">
+    <span>9:41</span>
+    <span class="setup-status-right">
+      <svg class="glyph"><use href="#g-wifi"/></svg>
+      <svg class="glyph batt"><use href="#g-battery-status"/></svg>
+    </span>
+  </div>
+
+  <div class="setup-steps">
+    <section class="setup-step setup-boot active" data-step="boot" aria-label="开机">
+      <svg class="setup-apple-logo" viewBox="0 0 24 24" aria-hidden="true"><use href="#g-apple"/></svg>
+      <div class="boot-progress"><span></span></div>
+    </section>
+
+    <section class="setup-step setup-hello" data-step="hello" aria-label="你好">
+      <div class="hello-wrap"><div class="hello-word" id="helloWord">你好</div></div>
+      <div class="hello-bottom">
+        <button class="setup-link" data-next type="button">继续</button>
+        <p class="hello-hint">轻点继续</p>
+      </div>
+    </section>
+
+    <section class="setup-step setup-page" data-step="language" aria-label="语言与地区">
+      <div class="setup-nav">
+        <button class="setup-back" data-back type="button" aria-label="返回"><svg class="glyph"><use href="#g-chev-left"/></svg></button>
+      </div>
+      <div class="setup-scroll">
+        <h1>语言与地区</h1>
+        <p class="setup-sub">选择这台 iPad 使用的语言和地区。</p>
+        <div class="setup-card" id="langList">
+          <button class="setup-row selected" data-lang="简体中文" type="button"><span>简体中文</span><svg class="glyph check"><use href="#g-check"/></svg></button>
+          <button class="setup-row" data-lang="English" type="button"><span>English</span><svg class="glyph check"><use href="#g-check"/></svg></button>
+          <button class="setup-row" data-lang="日本語" type="button"><span>日本語</span><svg class="glyph check"><use href="#g-check"/></svg></button>
+          <button class="setup-row" data-lang="한국어" type="button"><span>한국어</span><svg class="glyph check"><use href="#g-check"/></svg></button>
+        </div>
+        <div class="setup-card">
+          <div class="setup-row"><span>地区</span><span class="setup-row-value">中国大陆</span></div>
+        </div>
+      </div>
+      <div class="setup-actions">
+        <button class="setup-primary" data-next type="button">继续</button>
+      </div>
+    </section>
+
+    <section class="setup-step setup-page" data-step="quickstart" aria-label="快速开始">
+      <div class="setup-nav">
+        <button class="setup-back" data-back type="button" aria-label="返回"><svg class="glyph"><use href="#g-chev-left"/></svg></button>
+      </div>
+      <div class="setup-scroll">
+        <h1>快速开始</h1>
+        <p class="setup-sub">使用另一台 iPad 或 iPhone 自动设置这台 iPad，或者手动设置。</p>
+        <div class="quick-art" aria-hidden="true">
+          <div class="quick-device"></div>
+          <div class="quick-waves"><i></i><i></i><i></i></div>
+          <div class="quick-device large"></div>
+        </div>
+      </div>
+      <div class="setup-actions">
+        <button class="setup-primary" id="quickStart" type="button">继续</button>
+        <button class="setup-secondary" data-next type="button">手动设置</button>
+      </div>
+    </section>
+
+    <section class="setup-step setup-page" data-step="wifi" aria-label="无线局域网">
+      <div class="setup-nav">
+        <button class="setup-back" data-back type="button" aria-label="返回"><svg class="glyph"><use href="#g-chev-left"/></svg></button>
+      </div>
+      <div class="setup-scroll">
+        <h1>无线局域网</h1>
+        <p class="setup-sub">选择要加入的网络。</p>
+        <div class="setup-card" id="wifiList">
+          <button class="setup-row wifi-row" data-wifi="糖糖" type="button">
+            <svg class="glyph wifi"><use href="#g-wifi"/></svg>
+            <span class="setup-row-name">糖糖</span>
+            <svg class="glyph lock"><use href="#g-lock"/></svg>
+            <span class="wifi-signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <svg class="glyph check"><use href="#g-check"/></svg>
+          </button>
+          <button class="setup-row wifi-row" data-wifi="ChinaNet-8F2A" type="button">
+            <svg class="glyph wifi"><use href="#g-wifi"/></svg>
+            <span class="setup-row-name">ChinaNet-8F2A</span>
+            <svg class="glyph lock"><use href="#g-lock"/></svg>
+            <span class="wifi-signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <svg class="glyph check"><use href="#g-check"/></svg>
+          </button>
+          <button class="setup-row wifi-row" data-wifi="CMCC-5G" type="button">
+            <svg class="glyph wifi"><use href="#g-wifi"/></svg>
+            <span class="setup-row-name">CMCC-5G</span>
+            <span class="wifi-signal" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <svg class="glyph check"><use href="#g-check"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="setup-actions">
+        <button class="setup-secondary" data-next type="button">稍后设置</button>
+      </div>
+    </section>
+
+    <section class="setup-step setup-page" data-step="faceid" aria-label="面容 ID">
+      <div class="setup-nav">
+        <button class="setup-back" data-back type="button" aria-label="返回"><svg class="glyph"><use href="#g-chev-left"/></svg></button>
+      </div>
+      <div class="setup-scroll">
+        <h1>面容 ID</h1>
+        <p class="setup-sub">使用面容 ID 解锁 iPad、验证购买和登录 App。</p>
+        <div class="face-art">
+          <div class="face-box" id="faceBox">
+            <span class="face-corner tl"></span><span class="face-corner tr"></span>
+            <span class="face-corner bl"></span><span class="face-corner br"></span>
+            <div class="face-eyes"><i></i><i></i></div>
+            <div class="face-smile"></div>
+            <div class="scan-line"></div>
+          </div>
+        </div>
+      </div>
+      <div class="setup-actions">
+        <button class="setup-primary" id="faceStart" type="button">设置面容 ID</button>
+        <button class="setup-secondary" data-next type="button">稍后设置</button>
+      </div>
+    </section>
+
+    <section class="setup-step setup-page" data-step="passcode" aria-label="创建密码">
+      <div class="setup-nav">
+        <button class="setup-back" data-back type="button" aria-label="返回"><svg class="glyph"><use href="#g-chev-left"/></svg></button>
+      </div>
+      <div class="setup-scroll">
+        <h1>创建密码</h1>
+        <p class="setup-sub">输入六位数字密码，用于解锁这台 iPad。</p>
+        <div class="pass-dots" id="passDots" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="passpad" id="passpad">
+          <button data-key="1" type="button">1</button>
+          <button data-key="2" type="button">2</button>
+          <button data-key="3" type="button">3</button>
+          <button data-key="4" type="button">4</button>
+          <button data-key="5" type="button">5</button>
+          <button data-key="6" type="button">6</button>
+          <button data-key="7" type="button">7</button>
+          <button data-key="8" type="button">8</button>
+          <button data-key="9" type="button">9</button>
+          <button class="empty" type="button" tabindex="-1" aria-hidden="true"></button>
+          <button data-key="0" type="button">0</button>
+          <button data-key="del" type="button" aria-label="删除"><svg class="glyph"><use href="#g-backspace"/></svg></button>
+        </div>
+      </div>
+      <div class="setup-actions">
+        <button class="setup-secondary" data-next type="button">稍后设置</button>
+      </div>
+    </section>
+
+    <section class="setup-step setup-page" data-step="appleid" aria-label="Apple ID">
+      <div class="setup-nav">
+        <button class="setup-back" data-back type="button" aria-label="返回"><svg class="glyph"><use href="#g-chev-left"/></svg></button>
+      </div>
+      <div class="setup-scroll">
+        <h1>Apple ID</h1>
+        <p class="setup-sub">使用 Apple ID 登录，以访问 iCloud、App Store 和其他服务。</p>
+        <div class="appleid-art"><div class="appleid-circle"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#g-apple"/></svg></div></div>
+      </div>
+      <div class="setup-actions">
+        <button class="setup-primary" id="appleSignin" type="button">使用 Apple ID 登录</button>
+        <button class="setup-secondary" data-next type="button">稍后设置</button>
+        <p class="setup-note">此流程不会连接 Apple 服务器，也不需要输入密码。</p>
+      </div>
+    </section>
+
+    <section class="setup-step setup-page" data-step="terms" aria-label="条款与条件">
+      <div class="setup-nav">
+        <button class="setup-back" data-back type="button" aria-label="返回"><svg class="glyph"><use href="#g-chev-left"/></svg></button>
+      </div>
+      <div class="setup-scroll">
+        <h1>条款与条件</h1>
+        <p class="setup-sub">请阅读并同意以下条款。</p>
+        <div class="terms-box">
+          <p>欢迎使用 iPad。请在使用本设备前阅读并同意以下条款。</p>
+          <p>1. 本设备预装的软件和服务受相关许可协议约束。你可以随时在设置中查看这些协议。</p>
+          <p>2. 本页面不会连接 Apple 服务器，也不会收集你的个人信息。</p>
+          <p>3. 你在本页面中修改的文字只保存在当前设备的浏览器中，不会上传到任何服务器。</p>
+          <p>4. 继续即表示你了解并同意上述说明。</p>
+        </div>
+        <label class="terms-check">
+          <input type="checkbox" id="termsAgree">
+          <span>我已阅读并同意上述条款</span>
+        </label>
+      </div>
+      <div class="setup-actions">
+        <button class="setup-primary" id="termsNext" type="button" disabled>同意并继续</button>
+      </div>
+    </section>
+
+    <section class="setup-step setup-page" data-step="express" aria-label="快捷设置">
+      <div class="setup-nav">
+        <button class="setup-back" data-back type="button" aria-label="返回"><svg class="glyph"><use href="#g-chev-left"/></svg></button>
+      </div>
+      <div class="setup-scroll">
+        <h1>快捷设置</h1>
+        <p class="setup-sub">你可以稍后在设置中更改这些选项。</p>
+        <div class="setup-card">
+          <div class="setup-toggle-row"><span>Siri</span><button class="switch on" role="switch" aria-checked="true" type="button" aria-label="Siri"></button></div>
+          <div class="setup-toggle-row"><span>屏幕使用时间</span><button class="switch on" role="switch" aria-checked="true" type="button" aria-label="屏幕使用时间"></button></div>
+          <div class="setup-toggle-row"><span>定位服务</span><button class="switch on" role="switch" aria-checked="true" type="button" aria-label="定位服务"></button></div>
+          <div class="setup-toggle-row"><span>共享分析</span><button class="switch" role="switch" aria-checked="false" type="button" aria-label="共享分析"></button></div>
+        </div>
+      </div>
+      <div class="setup-actions">
+        <button class="setup-primary" data-next type="button">继续</button>
+      </div>
+    </section>
+
+    <section class="setup-step setup-page setup-welcome" data-step="welcome" aria-label="欢迎使用 iPad">
+      <div class="setup-scroll">
+        <div class="welcome-art"><svg class="glyph"><use href="#g-check"/></svg></div>
+        <h1>欢迎使用 iPad</h1>
+        <p class="setup-sub">这台 iPad 已准备就绪。</p>
+      </div>
+      <div class="setup-actions">
+        <button class="setup-primary" id="finishSetup" type="button">开始使用</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="setup-sheet" id="wifiSheet" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-card">
+      <h2 id="wifiSheetName">糖糖</h2>
+      <p>输入无线局域网密码</p>
+      <input id="wifiPassword" type="password" placeholder="密码" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="setup-primary" id="wifiJoin" type="button">加入</button>
+      <button class="setup-secondary" data-close type="button">取消</button>
+    </div>
+  </div>
+
+  <div class="setup-modal" id="quickModal" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="modal-card">
+      <div class="setup-spinner"></div>
+      <h2>正在等待另一台设备…</h2>
+      <p>将你的 iPhone 或 iPad 靠近这台 iPad。</p>
+      <button class="setup-secondary" data-close type="button">取消</button>
+    </div>
+  </div>
+</div>
+
 
 <script>
 (function(){
@@ -888,6 +1403,368 @@
     if (!mq.matches) closeDrawer();
   });
 })();
+</script>
+<script>
+(function () {
+  "use strict";
+
+  var SETUP_KEY = "dsh.ipadSetup.v1";
+  var setup = document.getElementById("setup");
+  if (!setup) return;
+
+  if (document.documentElement.classList.contains("setup-done")) {
+    setup.remove();
+    return;
+  }
+
+  var app = document.querySelector(".app");
+  if (app) {
+    app.inert = true;
+    app.setAttribute("aria-hidden", "true");
+  }
+
+  var steps = Array.prototype.slice.call(setup.querySelectorAll(".setup-step"));
+  var ORDER = ["boot", "hello", "language", "quickstart", "wifi", "faceid", "passcode", "appleid", "terms", "express", "welcome"];
+  var HELLO = ["你好", "Hello", "Bonjour", "Hola", "こんにちは", "안녕하세요", "Ciao", "Hallo", "Olá", "Привет", "مرحبا", "नमस्ते"];
+  var current = "boot";
+  var helloIndex = 0;
+  var helloTimer = null;
+  var bootTimer = null;
+  var quickTimer = null;
+  var passTimer = null;
+  var faceDone = false;
+  var passcode = "";
+  var selectedWifi = null;
+
+  var quickModal = document.getElementById("quickModal");
+  var wifiSheet = document.getElementById("wifiSheet");
+  var wifiSheetName = document.getElementById("wifiSheetName");
+  var wifiPassword = document.getElementById("wifiPassword");
+  var wifiList = document.getElementById("wifiList");
+  var faceBox = document.getElementById("faceBox");
+  var faceStart = document.getElementById("faceStart");
+  var appleSignin = document.getElementById("appleSignin");
+  var passDots = document.getElementById("passDots");
+  var termsAgree = document.getElementById("termsAgree");
+  var termsNext = document.getElementById("termsNext");
+
+  function stopHello() {
+    if (helloTimer) {
+      clearInterval(helloTimer);
+      helloTimer = null;
+    }
+  }
+
+  function startHello() {
+    stopHello();
+    var el = document.getElementById("helloWord");
+    if (!el) return;
+    helloIndex = 0;
+    el.classList.remove("swap");
+    el.textContent = HELLO[0];
+    helloTimer = setInterval(function () {
+      helloIndex = (helloIndex + 1) % HELLO.length;
+      el.classList.add("swap");
+      setTimeout(function () {
+        el.textContent = HELLO[helloIndex];
+        el.classList.remove("swap");
+      }, 180);
+    }, 1700);
+  }
+
+  function updateDots() {
+    if (!passDots) return;
+    Array.prototype.forEach.call(passDots.children, function (dot, i) {
+      dot.classList.toggle("on", i < passcode.length);
+    });
+  }
+
+  function closeLayers() {
+    if (quickModal) quickModal.hidden = true;
+    if (wifiSheet) wifiSheet.hidden = true;
+    clearTimeout(quickTimer);
+    quickTimer = null;
+  }
+
+  function showStep(name) {
+    current = name;
+    clearTimeout(bootTimer);
+    steps.forEach(function (step) {
+      step.classList.toggle("active", step.getAttribute("data-step") === name);
+    });
+    setup.setAttribute("data-screen", name);
+    if (name !== "hello") stopHello();
+    if (name === "hello") startHello();
+    if (name === "boot") {
+      bootTimer = setTimeout(function () {
+        showStep("hello");
+      }, 2600);
+    }
+    if (name === "passcode") {
+      passcode = "";
+      updateDots();
+      clearTimeout(passTimer);
+    }
+    if (name === "appleid" && appleSignin) {
+      appleSignin.disabled = false;
+      appleSignin.textContent = "使用 Apple ID 登录";
+    }
+    if (name !== "quickstart") {
+      if (quickModal) quickModal.hidden = true;
+      clearTimeout(quickTimer);
+    }
+    if (name !== "wifi" && wifiSheet) {
+      wifiSheet.hidden = true;
+    }
+    var scroller = setup.querySelector(".setup-step.active .setup-scroll");
+    if (scroller) scroller.scrollTop = 0;
+  }
+
+  function nextName(name) {
+    var i = ORDER.indexOf(name);
+    return ORDER[Math.min(i + 1, ORDER.length - 1)];
+  }
+
+  function prevName(name) {
+    var i = ORDER.indexOf(name);
+    return ORDER[Math.max(i - 1, 0)];
+  }
+
+  function finishSetup() {
+    if (setup.classList.contains("setup-finish")) return;
+    setup.classList.add("setup-finish");
+    if (app) {
+      app.inert = false;
+      app.removeAttribute("aria-hidden");
+    }
+    setTimeout(function () {
+      try {
+        localStorage.setItem(SETUP_KEY, "done");
+      } catch (err) {}
+      document.documentElement.classList.add("setup-done");
+      setup.remove();
+    }, 450);
+  }
+
+  /* 开机 → Hello */
+  var bootStep = setup.querySelector('[data-step="boot"]');
+  if (bootStep) {
+    bootStep.addEventListener("click", function () {
+      showStep("hello");
+    });
+  }
+
+  /* Hello 整屏轻点继续 */
+  var helloStep = setup.querySelector('[data-step="hello"]');
+  if (helloStep) {
+    helloStep.addEventListener("click", function (e) {
+      if (e.target.closest("button")) return;
+      showStep("language");
+    });
+  }
+
+  /* 通用下一步 / 返回 / 关闭 / 语言 / Wi-Fi / 键盘 / 开关 */
+  setup.addEventListener("click", function (e) {
+    if (e.target.closest("[data-close]")) {
+      closeLayers();
+      return;
+    }
+
+    var nextBtn = e.target.closest("[data-next]");
+    if (nextBtn) {
+      e.preventDefault();
+      showStep(nextName(current));
+      return;
+    }
+
+    var backBtn = e.target.closest("[data-back]");
+    if (backBtn) {
+      e.preventDefault();
+      showStep(prevName(current));
+      return;
+    }
+
+    var langBtn = e.target.closest("[data-lang]");
+    if (langBtn) {
+      Array.prototype.forEach.call(document.querySelectorAll("#langList [data-lang]"), function (row) {
+        row.classList.remove("selected");
+      });
+      langBtn.classList.add("selected");
+      return;
+    }
+
+    var wifiRow = e.target.closest("[data-wifi]");
+    if (wifiRow) {
+      selectedWifi = wifiRow;
+      if (wifiSheetName) wifiSheetName.textContent = wifiRow.getAttribute("data-wifi");
+      if (wifiPassword) wifiPassword.value = "";
+      if (wifiSheet) wifiSheet.hidden = false;
+      setTimeout(function () {
+        if (wifiPassword) wifiPassword.focus();
+      }, 120);
+      return;
+    }
+
+    var keyBtn = e.target.closest("[data-key]");
+    if (keyBtn) {
+      var key = keyBtn.getAttribute("data-key");
+      if (key === "del") {
+        passcode = passcode.slice(0, -1);
+      } else if (passcode.length < 6) {
+        passcode += key;
+      }
+      updateDots();
+      if (passcode.length === 6) {
+        clearTimeout(passTimer);
+        passTimer = setTimeout(function () {
+          if (current === "passcode") showStep("appleid");
+        }, 550);
+      }
+      return;
+    }
+
+    var sw = e.target.closest(".setup-toggle-row .switch");
+    if (sw) {
+      var on = sw.classList.toggle("on");
+      sw.setAttribute("aria-checked", on ? "true" : "false");
+    }
+  });
+
+  /* 快速开始 */
+  var quickStart = document.getElementById("quickStart");
+  if (quickStart) {
+    quickStart.addEventListener("click", function () {
+      if (!quickModal) {
+        showStep("wifi");
+        return;
+      }
+      quickModal.hidden = false;
+      clearTimeout(quickTimer);
+      quickTimer = setTimeout(function () {
+        quickModal.hidden = true;
+        if (current === "quickstart") showStep("wifi");
+      }, 2600);
+    });
+  }
+
+  /* Wi-Fi 加入 */
+  var wifiJoin = document.getElementById("wifiJoin");
+  if (wifiJoin) {
+    wifiJoin.addEventListener("click", function () {
+      if (!selectedWifi) return;
+      var row = selectedWifi;
+      if (wifiSheet) wifiSheet.hidden = true;
+      row.classList.add("connecting");
+      setTimeout(function () {
+        row.classList.remove("connecting");
+        row.classList.add("selected");
+        setTimeout(function () {
+          if (current === "wifi") showStep("faceid");
+        }, 600);
+      }, 1100);
+    });
+  }
+
+  /* 面容 ID */
+  if (faceStart) {
+    faceStart.addEventListener("click", function () {
+      if (faceDone) {
+        showStep("passcode");
+        return;
+      }
+      faceStart.disabled = true;
+      faceStart.textContent = "正在扫描…";
+      if (faceBox) faceBox.classList.add("scanning");
+      setTimeout(function () {
+        if (faceBox) {
+          faceBox.classList.remove("scanning");
+          faceBox.classList.add("done");
+        }
+        faceDone = true;
+        faceStart.disabled = false;
+        faceStart.textContent = "继续";
+        var step = setup.querySelector('[data-step="faceid"]');
+        if (step) {
+          var title = step.querySelector("h1");
+          var sub = step.querySelector(".setup-sub");
+          var secondary = step.querySelector("[data-next]");
+          if (title) title.textContent = "面容 ID 已设置";
+          if (sub) sub.textContent = "你可以随时在设置中更改面容 ID。";
+          if (secondary) secondary.style.display = "none";
+        }
+      }, 2200);
+    });
+  }
+
+  /* Apple ID */
+  if (appleSignin) {
+    appleSignin.addEventListener("click", function () {
+      if (appleSignin.disabled) return;
+      appleSignin.disabled = true;
+      appleSignin.textContent = "正在登录…";
+      setTimeout(function () {
+        if (current === "appleid") showStep("terms");
+        appleSignin.disabled = false;
+        appleSignin.textContent = "使用 Apple ID 登录";
+      }, 1400);
+    });
+  }
+
+  /* 条款 */
+  if (termsAgree && termsNext) {
+    termsAgree.addEventListener("change", function () {
+      termsNext.disabled = !termsAgree.checked;
+    });
+    termsNext.addEventListener("click", function () {
+      if (termsAgree.checked) showStep("express");
+    });
+  }
+
+  /* 完成 */
+  var finishBtn = document.getElementById("finishSetup");
+  if (finishBtn) finishBtn.addEventListener("click", finishSetup);
+
+  /* 长按侧栏「电池」重新播放激活流程 */
+  var battery = document.getElementById("batteryItem");
+  if (battery) {
+    var holdTimer = null;
+    var longPressed = false;
+    battery.addEventListener("pointerdown", function () {
+      if (document.body.classList.contains("editing")) return;
+      longPressed = false;
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(function () {
+        longPressed = true;
+        if (window.confirm("重新播放新机激活流程？")) {
+          try {
+            localStorage.removeItem(SETUP_KEY);
+          } catch (err) {}
+          location.reload();
+        }
+      }, 1000);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach(function (evt) {
+      battery.addEventListener(evt, function () {
+        clearTimeout(holdTimer);
+      });
+    });
+    document.addEventListener(
+      "click",
+      function (e) {
+        if (longPressed && e.target.closest && e.target.closest("#batteryItem")) {
+          e.preventDefault();
+          e.stopPropagation();
+          longPressed = false;
+        }
+      },
+      true
+    );
+  }
+
+  /* 启动 */
+  showStep("boot");
+})();
+
 </script>
 <script>
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
