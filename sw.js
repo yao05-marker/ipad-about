@@ -1,5 +1,5 @@
 /* 设置 · 关于本机 —— 离线缓存 */
-const CACHE = "about-device-v2";
+const CACHE = "about-device-v3";
 const ASSETS = [
   "./",
   "./index.html",
